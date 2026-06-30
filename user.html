@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقع التحميل والتحديثات</title>
+    <style>
+        /* الستايل الداكن الاحترافي */
+        body { background-color: #121212; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; padding: 20px; max-width: 650px; margin: auto; }
+        
+        /* قسم المستخدم */
+        #user-view { display: block; }
+        .progress-container { background: #1e1e24; padding: 25px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .progress-bg { background: #000; border-radius: 20px; width: 100%; height: 35px; overflow: hidden; position: relative; border: 1px solid #333; margin-top: 15px;}
+        
+        .progress-fill {
+            height: 100%; width: 0%; border-radius: 20px;
+            background-image: linear-gradient(45deg, rgba(255,255,255,.15) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.15) 50%, rgba(255,255,255,.15) 75%, transparent 75%, transparent);
+            background-color: #10b981; background-size: 40px 40px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: moveStripes 1s linear infinite;
+            display: flex; align-items: center; justify-content: center; color: #000; font-weight: bold; font-size: 16px;
+        }
+
+        @keyframes moveStripes { 0% { background-position: 40px 0; } 100% { background-position: 0 0; } }
+
+        .post { background: #1e1e1e; padding: 20px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #333; }
+        .post img { max-width: 100%; border-radius: 8px; margin-top: 15px; }
+        .post-time { font-size: 12px; color: #888; margin-bottom: 10px; }
+
+        /* قسم الإدارة (مخفي افتراضياً) */
+        #admin-view { display: none; background: #1a1a24; padding: 20px; border-radius: 12px; border: 2px dashed #6366f1; margin-bottom: 30px; }
+        input, textarea, button { width: 100%; margin-bottom: 15px; padding: 12px; border-radius: 8px; box-sizing: border-box; font-size: 15px;}
+        input, textarea { background: #2a2a35; border: 1px solid #444; color: #fff; }
+        button { background: #6366f1; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #4f46e5; }
+        
+        /* الزرار السري */
+        #secret-login { text-align: center; margin-top: 50px; font-size: 12px; color: #444; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="admin-view">
+        <h2 style="color: #6366f1; margin-top:0;">👑 لوحة تحكم المدير</h2>
+        
+        <label>نسبة التحميل في الشريط (%):</label>
+        <input type="number" id="admin-progress-val" placeholder="مثال: 75" max="100" min="0">
+        
+        <label>اسم أو تفاصيل الحاجة اللي بتتحمل:</label>
+        <input type="text" id="admin-progress-text" placeholder="مثال: جاري رفع التصميمات...">
+        
+        <button onclick="updateBar()" style="background: #10b981;">تحديث شريط التحميل</button>
+
+        <hr style="border-color: #333; margin: 20px 0;">
+
+        <h3 style="color: #fff; margin-top:0;">نشر بوست جديد</h3>
+        <textarea id="admin-post-text" rows="3" placeholder="اكتب التحديث هنا..."></textarea>
+        <input type="text" id="admin-post-image" placeholder="رابط صورة (اختياري)">
+        <button onclick="addPost()">📤 نشر للمستخدمين</button>
+        
+        <button onclick="closeAdmin()" style="background: #ef4444; margin-top: 10px;">إغلاق لوحة الإدارة</button>
+    </div>
+
+    <div id="user-view">
+        <div class="progress-container">
+            <h3 id="user-display-text" style="margin-top:0; color: #fff;">في انتظار بدء التحميل...</h3>
+            <div class="progress-bg">
+                <div id="user-display-bar" class="progress-fill">0%</div>
+            </div>
+        </div>
+
+        <h2 style="color: #fff;">آخر التحديثات</h2>
+        <div id="posts-area">
+            </div>
+    </div>
+
+    <div id="secret-login" onclick="openAdmin()">دخول الإدارة</div>
+
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-analytics.js";
+        // TODO: Add SDKs for Firebase products that you want to use
+        // https://firebase.google.com/docs/web/setup#available-libraries
+
+        // Your web app's Firebase configuration
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+        const firebaseConfig = {
+            apiKey: "AIzaSyAQ_oLHuVTqP-9dxmHOCERAYy4WoFgyGsM",
+            authDomain: "xstreamline-fd655.firebaseapp.com",
+            projectId: "xstreamline-fd655",
+            storageBucket: "xstreamline-fd655.firebasestorage.app",
+            messagingSenderId: "233159035987",
+            appId: "1:233159035987:web:2e084b9c20a35b52c44aa6",
+            measurementId: "G-P8MFLZ34FX"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+    </script>
+
+    <script>
+        // تحميل البيانات المحفوظة أول ما الصفحة تفتح
+        window.onload = function() {
+            loadData();
+        }
+
+        // دالة فتح لوحة الإدارة بالباسوورد
+        function openAdmin() {
+            let pass = prompt("أدخل كلمة المرور للإدارة:");
+            if (pass === "1234") {
+                document.getElementById('admin-view').style.display = 'block';
+                document.getElementById('secret-login').style.display = 'none';
+            } else if (pass !== null) {
+                alert("كلمة المرور خاطئة!");
+            }
+        }
+
+        // دالة قفل لوحة الإدارة
+        function closeAdmin() {
+            document.getElementById('admin-view').style.display = 'none';
+            document.getElementById('secret-login').style.display = 'block';
+        }
+
+        // تحديث البار وحفظه
+        function updateBar() {
+            let val = document.getElementById('admin-progress-val').value || 0;
+            let text = document.getElementById('admin-progress-text').value || 'بدون عنوان';
+            
+            // حفظ في الذاكرة
+            localStorage.setItem('jo_val', val);
+            localStorage.setItem('jo_text', text);
+            
+            // تحديث الشاشة فوراً
+            loadData();
+            alert("تم التحديث بنجاح!");
+        }
+
+        // إضافة بوست وحفظه
+        function addPost() {
+            let text = document.getElementById('admin-post-text').value;
+            let img = document.getElementById('admin-post-image').value;
+            
+            if(!text && !img) return alert("اكتب حاجة الأول!");
+
+            let posts = JSON.parse(localStorage.getItem('jo_posts_list')) || [];
+            posts.unshift({ text: text, image: img, time: new Date().toLocaleTimeString() });
+            localStorage.setItem('jo_posts_list', JSON.stringify(posts));
+            
+            document.getElementById('admin-post-text').value = '';
+            document.getElementById('admin-post-image').value = '';
+            
+            loadData();
+            alert("تم النشر!");
+        }
+
+        // دالة قراءة البيانات وعرضها للمستخدم
+        function loadData() {
+            // عرض البار
+            let savedVal = localStorage.getItem('jo_val') || 0;
+            let savedText = localStorage.getItem('jo_text') || 'في انتظار بدء التحميل...';
+            
+            document.getElementById('user-display-text').innerText = savedText;
+            document.getElementById('user-display-bar').style.width = savedVal + '%';
+            document.getElementById('user-display-bar').innerText = savedVal + '%';
+
+            // عرض البوستات
+            let posts = JSON.parse(localStorage.getItem('jo_posts_list')) || [];
+            let postsHtml = '';
+            
+            posts.forEach(post => {
+                let imgHtml = post.image ? `<img src="${post.image}" alt="صورة">` : '';
+                postsHtml += `
+                    <div class="post">
+                        <div class="post-time">نُشر الساعة: ${post.time}</div>
+                        <div style="font-size: 16px; line-height: 1.5;">${post.text}</div>
+                        ${imgHtml}
+                    </div>
+                `;
+            });
+            document.getElementById('posts-area').innerHTML = postsHtml;
+        }
+    </script>
+</body>
+</html>
